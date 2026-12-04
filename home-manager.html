@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142c3d">
+<title>Home Manager | إدارة البيت</title>
+<style>
+:root{--navy:#142c3d;--navy2:#203f52;--green:#16845b;--bg:#f3f6f5;--card:#fff;--text:#17252d;--muted:#71808a;--line:#e3eae7;--red:#c44949;--amber:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;background:var(--green);color:white;font-weight:700}button.secondary{background:#e8f0ed;color:var(--navy)}button.danger{background:#fff0f0;color:var(--red)}button.small{padding:7px 10px;font-size:13px}.app{max-width:1100px;margin:auto;padding:16px}.top{background:linear-gradient(135deg,var(--navy),var(--navy2));color:white;border-radius:22px;padding:22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.top h1{margin:0 0 6px;font-size:25px}.top p{margin:0;color:#c9d8df;font-size:13px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.top-actions button{background:#ffffff1c;border:1px solid #ffffff35}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:7px}.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.tabs button{white-space:nowrap;background:#e6eeeb;color:var(--navy)}.tabs button.active{background:var(--navy);color:white}.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel h2{font-size:18px;margin:0 0 13px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:var(--muted)}input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--text);min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.list{display:flex;flex-direction:column;gap:8px}.item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:13px;padding:11px}.item-main{min-width:0}.item-title{font-weight:700}.meta{font-size:12px;color:var(--muted);margin-top:4px}.pill{font-size:11px;border-radius:20px;padding:4px 8px;background:#e8f5ef;color:#176b4d;display:inline-block}.pill.warn{background:#fff4dc;color:#94600c}.pill.bad{background:#fff0f0;color:var(--red)}.item-actions{display:flex;gap:5px;flex-wrap:wrap}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.hidden{display:none!important}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}.section-head h2{margin:0}.search{max-width:260px}.hint{color:var(--muted);font-size:12px;line-height:1.7}.footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}.check{width:19px;height:19px;accent-color:var(--green)}@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.app{padding:10px}.top{padding:18px}.top h1{font-size:22px}.form-grid{grid-template-columns:1fr 1fr}.item{align-items:flex-start}.item-actions{justify-content:flex-end}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div><h1>🏠 Home Manager</h1><p>إدارة مخزون البيت ومشترياته — نسخة أولية تعمل على جهازك</p></div>
+ <div class="top-actions">
+  <button onclick="exportData()">⬇ تصدير نسخة احتياطية</button>
+  <button onclick="document.getElementById('importFile').click()">⬆ استيراد نسخة</button>
+  <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)">
+ </div>
+</header>
+<section class="stats">
+ <div class="stat"><small>إجمالي الأصناف</small><strong id="sTotal">0</strong></div>
+ <div class="stat"><small>أصناف ناقصة</small><strong id="sLow">0</strong></div>
+ <div class="stat"><small>خلصت</small><strong id="sOut">0</strong></div>
+ <div class="stat"><small>مشتريات القائمة</small><strong id="sList">0</strong></div>
+</section>
+<nav class="tabs">
+ <button class="active" data-tab="inventory">📦 المخزون</button>
+ <button data-tab="shopping">🛒 المشتريات</button>
+ <button data-tab="expenses">💰 المصروفات</button>
+ <button data-tab="history">🧾 سجل الحركة</button>
+ <button data-tab="settings">⚙ الإعدادات</button>
+</nav>
+
+<section id="inventory" class="tab-content">
+ <div class="layout">
+  <div class="panel">
+   <h2 id="productFormTitle">إضافة صنف للمخزون</h2>
+   <form id="productForm">
+    <input type="hidden" id="productId">
+    <div class="form-grid">
+     <div class="field"><label>اسم الصنف *</label><input id="pName" required placeholder="مثلاً: أرز"></div>
+     <div class="field"><label>القسم</label><select id="pCategory"><option>أكل ومخزون جاف</option><option>ثلاجة وفريزر</option><option>منظفات</option><option>عناية شخصية</option><option>رفاهيات وتسالي</option><option>أخرى</option></select></div>
+     <div class="field"><label>الكمية الموجودة</label><input id="pQty" type="number" min="0" step="0.01" value="0"></div>
+     <div class="field"><label>وحدة القياس</label><select id="pUnit"><option>كيلو</option><option>جرام</option><option>لتر</option><option>مللي</option><option>عبوة</option><option>زجاجة</option><option>قطعة</option><option>علبة</option><option>كرتونة</option></select></div>
+     <div class="field"><label>حد التنبيه الأدنى</label><input id="pMin" type="number" min="0" step="0.01" value="1"></div>
+     <div class="field"><label>كمية الشراء المقترحة</label><input id="pBuy" type="number" min="0" step="0.01" value="1"></div>
+     <div class="field"><label>مكان التخزين</label><select id="pPlace"><option>المطبخ</option><option>الثلاجة</option><option>الفريزر</option><option>الحمام</option><option>مخزن</option><option>أخرى</option></select></div>
+     <div class="field"><label>تاريخ الصلاحية (اختياري)</label><input id="pExpiry" type="date"></div>
+    </div>
+    <div class="actions"><button type="submit">حفظ الصنف</button><button type="button" class="secondary" onclick="resetProductForm()">إلغاء التعديل</button></div>
+   </form>
+   <p class="hint">ابدأ بالأصناف الأساسية فقط. الكميات هنا لازم تعكس الموجود فعلًا في البيت.</p>
+  </div>
+  <div class="panel">
+   <div class="section-head"><h2>المخزون الحالي</h2><input class="search" id="searchInventory" placeholder="ابحث عن صنف..."></div>
+   <div id="inventoryList" class="list"></div>
+  </div>
+ </div>
+</section>
+
+<section id="shopping" class="tab-content hidden">
+ <div class="layout">
+  <div class="panel">
+   <h2>إضافة طلب يدوي</h2>
+   <div class="form-grid">
+    <div class="field full"><label>اسم الصنف</label><input id="manualName" placeholder="مثلاً: عيش أو فاكهة"></div>
+    <div class="field"><label>الكمية</label><input id="manualQty" type="number" min="0.01" step="0.01" value="1"></div>
+    <div class="field"><label>الوحدة</label><input id="manualUnit" value="قطعة"></div>
+   </div>
+   <div class="actions"><button onclick="addManualItem()">إضافة للقائمة</button></div>
+  </div>
+  <div class="panel">
+   <h2>قائمة المشتريات</h2>
+   <div id="shoppingList" class="list"></div>
+  </div>
+ </div>
+</section>
+
+<section id="expenses" class="tab-content hidden">
+ <div class="layout">
+  <div class="panel">
+   <h2>تسجيل عملية شراء</h2>
+   <div class="form-grid">
+    <div class="field full"><label>البيان</label><input id="eName" placeholder="مثلاً: مشتريات السوبر ماركت"></div>
+    <div class="field"><label>المبلغ بالجنيه</label><input id="eAmount" type="number" min="0" step="0.01"></div>
+    <div class="field"><label>التاريخ</label><input id="eDate" type="date"></div>
+    <div class="field"><label>اسم المشتري</label><select id="eWho"><option>أنا</option><option>زوجتي</option></select></div>
+   </div>
+   <div class="actions"><button onclick="addExpense()">حفظ المصروف</button></div>
+  </div>
+  <div class="panel">
+   <h2>ملخص المصروفات</h2>
+   <div class="stat"><small>إجمالي الشهر الحالي</small><strong id="monthTotal">0 ج.م</strong></div>
+   <div id="expenseList" class="list" style="margin-top:10px"></div>
+  </div>
+ </div>
+</section>
+
+<section id="history" class="tab-content hidden">
+ <div class="panel"><h2>سجل حركة البيت</h2><div id="historyList" class="list"></div></div>
+</section>
+
+<section id="settings" class="tab-content hidden">
+ <div class="panel">
+  <h2>إعدادات وبيانات التطبيق</h2>
+  <p class="hint">هذه النسخة تحفظ البيانات داخل المتصفح على نفس الجهاز. استخدم تصدير نسخة احتياطية بانتظام، ويمكنك استيرادها على جهاز آخر يدويًا.</p>
+  <div class="actions"><button onclick="exportData()">تصدير البيانات JSON</button><button class="secondary" onclick="document.getElementById('importFile').click()">استيراد البيانات JSON</button><button class="danger" onclick="clearAll()">مسح كل البيانات</button></div>
+  <p class="hint">مهم: رفع ملف HTML على GitHub Pages يجعل التطبيق متاحًا عبر رابط، لكنه لا يزامن تلقائيًا بين موبايلك وموبايل زوجتك. للمزامنة الحقيقية نحتاج ربط قاعدة بيانات سحابية وتسجيل دخول، مثل Supabase أو Firebase.</p>
+ </div>
+</section>
+<div class="footer">Home Manager · بياناتك محفوظة محليًا في هذا المتصفح</div>
+</div>
+<script>
+const KEY='homeManager_v1';
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{products:[],shopping:[],expenses:[],history:[]}}catch(e){return {products:[],shopping:[],expenses:[],history:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function log(message){db.history.unshift({id:uid(),message,date:new Date().toLocaleString('ar-EG')});db.history=db.history.slice(0,150)}
+function money(n){return Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م'}
+function status(p){if(Number(p.qty)<=0)return ['خلص','bad'];if(Number(p.qty)<=Number(p.min))return ['ناقص','warn'];return ['متوفر','']}
+function autoShopping(p){let existing=db.shopping.find(x=>x.productId===p.id&&!x.done);if(Number(p.qty)<=Number(p.min)){if(!existing)db.shopping.unshift({id:uid(),productId:p.id,name:p.name,qty:Number(p.buy)||1,unit:p.unit,done:false,auto:true});else{existing.name=p.name;existing.unit=p.unit}}}
+function resetProductForm(){document.getElementById('productForm').reset();productId.value='';pQty.value=0;pMin.value=1;pBuy.value=1;productFormTitle.textContent='إضافة صنف للمخزون'}
+document.getElementById('productForm').addEventListener('submit',e=>{e.preventDefault();let id=productId.value;let p={id:id||uid(),name:pName.value.trim(),category:pCategory.value,qty:Number(pQty.value)||0,unit:pUnit.value,min:Number(pMin.value)||0,buy:Number(pBuy.value)||1,place:pPlace.value,expiry:pExpiry.value};if(!p.name)return;let i=db.products.findIndex(x=>x.id===id);if(i>=0){db.products[i]=p;log('تم تعديل الصنف: '+p.name)}else{db.products.push(p);log('تمت إضافة الصنف: '+p.name)}autoShopping(p);resetProductForm();save()});
+function editProduct(id){let p=db.products.find(x=>x.id===id);if(!p)return;productId.value=p.id;pName.value=p.name;pCategory.value=p.category;pQty.value=p.qty;pUnit.value=p.unit;pMin.value=p.min;pBuy.value=p.buy;pPlace.value=p.place;pExpiry.value=p.expiry||'';productFormTitle.textContent='تعديل: '+p.name;document.querySelector('[data-tab="inventory"]').click();window.scrollTo({top:0,behavior:'smooth'})}
+function deleteProduct(id){let p=db.products.find(x=>x.id===id);if(!p||!confirm('حذف '+p.name+' من المخزون؟'))return;db.products=db.products.filter(x=>x.id!==id);db.shopping=db.shopping.filter(x=>x.productId!==id);log('تم حذف الصنف: '+p.name);save()}
+function consume(id){let p=db.products.find(x=>x.id===id);if(!p)return;let q=prompt('اكتب الكمية المستهلكة من '+p.name+' ('+p.unit+')');if(q===null)return;q=Number(q);if(!Number.isFinite(q)||q<=0)return alert('أدخل كمية صحيحة');if(q>p.qty&&!confirm('الكمية أكبر من الموجود. هل تريد تسجيلها؟'))return;p.qty=Math.max(0,p.qty-q);log('استهلاك '+q+' '+p.unit+' من '+p.name);autoShopping(p);save()}
+function addManualItem(){let name=manualName.value.trim(),qty=Number(manualQty.value)||1,unit=manualUnit.value.trim()||'قطعة';if(!name)return alert('اكتب اسم الصنف');let found=db.shopping.find(x=>x.name.toLowerCase()===name.toLowerCase()&&!x.done);if(found)found.qty+=qty;else db.shopping.unshift({id:uid(),name,qty,unit,done:false,auto:false});log('إضافة طلب للمشتريات: '+name);manualName.value='';save()}
+function completeItem(id){let x=db.shopping.find(x=>x.id===id);if(!x)return;let p=db.products.find(p=>p.id===x.productId);let bought=prompt('الكمية التي تم شراؤها ('+x.unit+')',x.qty);if(bought===null)return;bought=Number(bought);if(!Number.isFinite(bought)||bought<0)return alert('كمية غير صحيحة');if(p){p.qty+=bought;log('شراء '+bought+' '+p.unit+' من '+p.name)}else{log('تم شراء: '+x.name+' — '+bought+' '+x.unit)}x.done=true;x.purchasedQty=bought;let price=prompt('إجمالي سعر الصنف بالجنيه (اختياري)','');if(price!==null&&price.trim()!==''&&Number(price)>=0){db.expenses.unshift({id:uid(),name:x.name,amount:Number(price),date:new Date().toISOString().slice(0,10),who:'غير محدد'});log('تسجيل تكلفة شراء '+x.name+': '+money(price))}save()}
+function removeShopping(id){db.shopping=db.shopping.filter(x=>x.id!==id);log('حذف عنصر من قائمة المشتريات');save()}
+function addExpense(){let name=eName.value.trim(),amount=Number(eAmount.value);if(!name||!Number.isFinite(amount)||amount<0)return alert('أدخل البيان والمبلغ بشكل صحيح');db.expenses.unshift({id:uid(),name,amount,date:eDate.value||new Date().toISOString().slice(0,10),who:eWho.value});log('مصروف جديد: '+name+' — '+money(amount));eName.value='';eAmount.value='';save()}
+function render(){sTotal.textContent=db.products.length;sLow.textContent=db.products.filter(p=>Number(p.qty)>0&&Number(p.qty)<=Number(p.min)).length;sOut.textContent=db.products.filter(p=>Number(p.qty)<=0).length;sList.textContent=db.shopping.filter(x=>!x.done).length;
+let q=(searchInventory.value||'').trim().toLowerCase();let products=db.products.filter(p=>p.name.toLowerCase().includes(q));inventoryList.innerHTML=products.length?products.map(p=>{let st=status(p);let exp=p.expiry?'<div class="meta">الصلاحية: '+p.expiry+'</div>':'';return `<div class="item"><div class="item-main"><div class="item-title">${esc(p.name)} <span class="pill ${st[1]}">${st[0]}</span></div><div class="meta">${esc(p.category)} · ${p.qty} ${esc(p.unit)} · الحد الأدنى ${p.min} ${esc(p.unit)}</div><div class="meta">مكان التخزين: ${esc(p.place)}</div>${exp}</div><div class="item-actions"><button class="small secondary" onclick="consume('${p.id}')">استهلاك</button><button class="small secondary" onclick="editProduct('${p.id}')">تعديل</button><button class="small danger" onclick="deleteProduct('${p.id}')">حذف</button></div></div>`}).join(''):'<div class="empty">لسه مفيش أصناف. ابدأ بإضافة أول صنف.</div>';
+let active=db.shopping.filter(x=>!x.done);shoppingList.innerHTML=active.length?active.map(x=>`<div class="item"><div class="item-main"><div class="item-title">${esc(x.name)} ${x.auto?'<span class="pill warn">تلقائي</span>':''}</div><div class="meta">الكمية المطلوبة: ${x.qty} ${esc(x.unit)}</div></div><div class="item-actions"><button class="small" onclick="completeItem('${x.id}')">تم الشراء</button><button class="small danger" onclick="removeShopping('${x.id}')">حذف</button></div></div>`).join(''):'<div class="empty">قائمة المشتريات فاضية حاليًا 🎉</div>';
+let now=new Date(),month=now.toISOString().slice(0,7),total=db.expenses.filter(x=>x.date&&x.date.slice(0,7)===month).reduce((a,x)=>a+Number(x.amount||0),0);monthTotal.textContent=money(total);
+expenseList.innerHTML=db.expenses.length?db.expenses.map(x=>`<div class="item"><div class="item-main"><div class="item-title">${esc(x.name)}</div><div class="meta">${x.date} · ${esc(x.who)}</div></div><strong>${money(x.amount)}</strong></div>`).join(''):'<div class="empty">لم يتم تسجيل مصروفات بعد.</div>';
+historyList.innerHTML=db.history.length?db.history.map(x=>`<div class="item"><div class="item-main">${esc(x.message)}<div class="meta">${esc(x.date)}</div></div></div>`).join(''):'<div class="empty">سجل الحركة هيظهر هنا.</div>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab-content').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))}));
+searchInventory.addEventListener('input',render);
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='home-manager-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.products||!x.shopping||!x.expenses)throw Error();if(!confirm('استبدال البيانات الحالية بالنسخة المستوردة؟'))return;db={products:x.products,shopping:x.shopping,expenses:x.expenses,history:x.history||[]};save();alert('تم استيراد البيانات')}catch(e){alert('ملف غير صالح')}};r.readAsText(f);ev.target.value=''}
+function clearAll(){if(!confirm('تحذير: سيتم حذف كل بيانات التطبيق من هذا المتصفح. هل أنت متأكد؟'))return;if(!confirm('تأكيد أخير: هل صدّرت نسخة احتياطية؟'))return;db={products:[],shopping:[],expenses:[],history:[]};save()}
+eDate.value=new Date().toISOString().slice(0,10);render();
+</script>
+</body>
+</html>
